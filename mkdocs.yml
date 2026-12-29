@@ -1,0 +1,24 @@
+site_name: SMM Panel API clients
+site_url: !ENV [READTHEDOCS_CANONICAL_URL, "https://smm-panel-api.readthedocs.io/"]
+site_description: Clients for the SMM Panel API v2 in PHP, Python and Node.js, with no dependencies.
+site_author: Rentsmmpanels
+repo_url: https://github.com/rentsmmpanels/smm-panel-api
+edit_uri: blob/main/docs/
+exclude_docs: |
+  requirements.txt
+copyright: MIT License · Made by <a href="https://rentsmmpanels.com/">Rentsmmpanels</a>
+theme:
+  name: readthedocs
+  highlightjs: true
+  hljs_languages:
+    - php
+nav:
+  - Home: index.md
+  - Methods: methods.md
+  - Order types: orders.md
+  - Errors and retries: errors.md
+  - Testing: testing.md
+markdown_extensions:
+  - admonition
+  - toc:
+      permalink: true
