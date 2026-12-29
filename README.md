@@ -4,6 +4,8 @@ Small clients with no dependencies for the API that most SMM panels share: one `
 
 The full reference of the actions, their parameters and answers is at **[rentsmmpanels.github.io](https://rentsmmpanels.github.io/)**.
 
+Documentation of these clients, with every method, order types, errors and retries: **[smm-panel-api.readthedocs.io](https://smm-panel-api.readthedocs.io/)**.
+
 | File | For |
 | --- | --- |
 | `SmmPanelApi.php` | PHP 7.4 and newer, with curl or without it |
