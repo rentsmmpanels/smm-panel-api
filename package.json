@@ -1,0 +1,15 @@
+{
+  "name": "smm-panel-api",
+  "version": "1.0.0",
+  "description": "SMM Panel API v2 client for Node.js: services, orders, status, refills, cancel, balance.",
+  "type": "module",
+  "main": "smm-panel-api.mjs",
+  "exports": "./smm-panel-api.mjs",
+  "files": ["smm-panel-api.mjs"],
+  "scripts": { "test": "node --test test_node.mjs" },
+  "engines": { "node": ">=18" },
+  "keywords": ["smm panel", "smm panel api", "api v2", "perfect panel", "child panel"],
+  "homepage": "https://rentsmmpanels.github.io/",
+  "repository": { "type": "git", "url": "git+https://github.com/rentsmmpanels/smm-panel-api.git" },
+  "license": "MIT"
+}

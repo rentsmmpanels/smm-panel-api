@@ -1,0 +1,10 @@
+{
+    "name": "rentsmmpanels/smm-panel-api",
+    "description": "SMM Panel API v2 client for PHP: services, orders, status, refills, cancel, balance.",
+    "type": "library",
+    "keywords": ["smm panel", "smm panel api", "api v2", "perfect panel", "child panel"],
+    "homepage": "https://rentsmmpanels.github.io/",
+    "license": "MIT",
+    "require": { "php": ">=7.4" },
+    "autoload": { "classmap": ["SmmPanelApi.php"] }
+}
