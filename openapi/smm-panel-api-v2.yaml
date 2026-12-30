@@ -1,0 +1,336 @@
+openapi: 3.0.3
+info:
+  title: SMM Panel API v2
+  version: "2.0"
+  description: |
+    The de facto standard API spoken by SMM panels and their providers.
+    One endpoint takes `POST` form fields; the `action` field selects the operation.
+
+    This description documents the API as implemented by panels hosted on
+    [Rentsmmpanels](https://rentsmmpanels.com/), a hosted SMM panel platform
+    (7-day free trial, plans from $3 a month). Any other panel that follows the
+    same convention works the same way, so client code written against this
+    document is portable between providers.
+
+    * Try calls without code: [API v2 request builder](https://smm-panel-api-builder.netlify.app/)
+    * Terms used below: [SMM panel glossary](https://smm-panel-glossary.pages.dev/)
+    * Live example panel: [demo](https://rentsmmpanels.com/demo)
+  contact:
+    name: Rentsmmpanels
+    url: https://rentsmmpanels.com/
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+externalDocs:
+  description: Client libraries for PHP, Python and Node.js
+  url: https://rentsmmpanels.github.io/
+servers:
+  - url: https://{panel}/api/v2
+    description: Your panel's domain
+    variables:
+      panel:
+        default: your-panel.example
+tags:
+  - name: Services
+  - name: Orders
+  - name: Refills
+  - name: Account
+paths:
+  /?action=services:
+    post:
+      tags: [Services]
+      summary: List services
+      operationId: listServices
+      description: Returns every service the panel sells, with price per 1,000 and limits.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AuthOnly'
+      responses:
+        '200':
+          description: Service list, or an error object.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/Service'
+                  - $ref: '#/components/schemas/Error'
+  /?action=add:
+    post:
+      tags: [Orders]
+      summary: Create an order
+      operationId: addOrder
+      description: |
+        Default services need `service`, `link` and `quantity`.
+        For drip-feed add `runs` and `interval`; `quantity` is then per run.
+        Custom-comment services take `comments` (one per line) instead of `quantity`.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AddOrderRequest'
+      responses:
+        '200':
+          description: New order id, or an error object.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    properties:
+                      order:
+                        type: integer
+                        example: 23501
+                  - $ref: '#/components/schemas/Error'
+  /?action=status:
+    post:
+      tags: [Orders]
+      summary: Order status
+      operationId: orderStatus
+      description: Pass `order` for one order or `orders` (comma-separated, up to 100) for several.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StatusRequest'
+      responses:
+        '200':
+          description: One status object, a map of order id to status, or an error object.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/OrderStatus'
+                  - type: object
+                    additionalProperties:
+                      $ref: '#/components/schemas/OrderStatus'
+                  - $ref: '#/components/schemas/Error'
+  /?action=refill:
+    post:
+      tags: [Refills]
+      summary: Request a refill
+      operationId: createRefill
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/AuthOnly'
+                - type: object
+                  properties:
+                    order:
+                      type: integer
+                    orders:
+                      type: string
+                      description: Comma-separated order ids.
+      responses:
+        '200':
+          description: Refill id, or an error object.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    properties:
+                      refill:
+                        type: string
+                        example: "1"
+                  - $ref: '#/components/schemas/Error'
+  /?action=refill_status:
+    post:
+      tags: [Refills]
+      summary: Refill status
+      operationId: refillStatus
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/AuthOnly'
+                - type: object
+                  properties:
+                    refill:
+                      type: integer
+                    refills:
+                      type: string
+                      description: Comma-separated refill ids.
+      responses:
+        '200':
+          description: Refill status, or an error object.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    properties:
+                      status:
+                        type: string
+                        enum: [Pending, In progress, Completed, Rejected]
+                  - $ref: '#/components/schemas/Error'
+  /?action=cancel:
+    post:
+      tags: [Orders]
+      summary: Cancel orders
+      operationId: cancelOrders
+      description: Works only for services marked `cancel` and only before the provider starts the order.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/AuthOnly'
+                - type: object
+                  required: [orders]
+                  properties:
+                    orders:
+                      type: string
+                      description: Comma-separated order ids, up to 100.
+      responses:
+        '200':
+          description: Result per order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    order:
+                      type: integer
+                    cancel:
+                      oneOf:
+                        - type: integer
+                        - $ref: '#/components/schemas/Error'
+  /?action=balance:
+    post:
+      tags: [Account]
+      summary: Account balance
+      operationId: getBalance
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AuthOnly'
+      responses:
+        '200':
+          description: Balance and currency, or an error object.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    properties:
+                      balance:
+                        type: string
+                        example: "100.84292"
+                      currency:
+                        type: string
+                        example: USD
+                  - $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    AuthOnly:
+      type: object
+      required: [key]
+      properties:
+        key:
+          type: string
+          description: Your API key from the API page of your account.
+    AddOrderRequest:
+      allOf:
+        - $ref: '#/components/schemas/AuthOnly'
+        - type: object
+          required: [service, link]
+          properties:
+            service:
+              type: integer
+              example: 1
+            link:
+              type: string
+              format: uri
+              example: https://www.instagram.com/example/
+            quantity:
+              type: integer
+              example: 1000
+            runs:
+              type: integer
+              description: Drip-feed only. Number of runs.
+            interval:
+              type: integer
+              description: Drip-feed only. Minutes between runs.
+            comments:
+              type: string
+              description: Custom-comment services only. One comment per line.
+    StatusRequest:
+      allOf:
+        - $ref: '#/components/schemas/AuthOnly'
+        - type: object
+          properties:
+            order:
+              type: integer
+            orders:
+              type: string
+              description: Comma-separated order ids, up to 100.
+    Service:
+      type: object
+      properties:
+        service:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Instagram Followers — HQ, 30-day refill
+        type:
+          type: string
+          example: Default
+        category:
+          type: string
+          example: Instagram Followers
+        rate:
+          type: string
+          description: Price per 1,000.
+          example: "0.90"
+        min:
+          type: string
+          example: "50"
+        max:
+          type: string
+          example: "10000"
+        refill:
+          type: boolean
+        cancel:
+          type: boolean
+    OrderStatus:
+      type: object
+      properties:
+        charge:
+          type: string
+          example: "0.27819"
+        start_count:
+          type: string
+          example: "3572"
+        status:
+          type: string
+          enum: [Pending, In progress, Processing, Completed, Partial, Canceled]
+        remains:
+          type: string
+          example: "157"
+        currency:
+          type: string
+          example: USD
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Invalid API key
